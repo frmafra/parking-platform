@@ -1,0 +1,81 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String
+  type      String   // ADMIN, RESIDENT
+  status    String   @default("ACTIVE")
+  tenantId  String?
+  tenant    Tenant?  @relation(fields: [tenantId], references: [id])
+}
+
+model Tenant {
+  id        String    @id @default(uuid())
+  name      String
+  cnpj      String    @unique
+  phone     String?
+  whatsapp  String?
+  address   String?
+  users     User[]
+  parkings  Parking[]
+}
+
+model Parking {
+  id           String   @id @default(uuid())
+  name         String
+  address      String?
+  totalSpots   Int
+  priceDaily   Float    @default(25.00)
+  priceMonthly Float    @default(300.00)
+  tenantId     String
+  tenant       Tenant   @relation(fields: [tenantId], references: [id])
+  spots        Spot[]
+  bookings     Booking[]
+}
+
+model Spot {
+  id        String    @id @default(uuid())
+  code      String
+  type      String
+  status    String    @default("BLOCKED") 
+  
+  // DADOS DO DONO
+  ownerName   String?
+  ownerUnit   String?
+  ownerPhone  String?
+  ownerEmail  String?   // <--- NOVO: VÍNCULO DE LOGIN
+
+  // REGRAS
+  isRentable       Boolean   @default(false)
+  availableFrom    DateTime?
+  availableUntil   DateTime?
+  customPriceDaily Float?
+  customPriceMonthly Float?
+
+  parkingId String
+  parking   Parking   @relation(fields: [parkingId], references: [id])
+  bookings  Booking[]
+}
+
+model Booking {
+  id            String    @id @default(uuid())
+  licensePlate  String
+  vehicleModel  String?
+  entryTime     DateTime  @default(now())
+  exitTime      DateTime?
+  status        String
+  amount        Float?
+  parkingId     String
+  parking       Parking   @relation(fields: [parkingId], references: [id])
+  spotId        String
+  spot          Spot      @relation(fields: [spotId], references: [id])
+}
